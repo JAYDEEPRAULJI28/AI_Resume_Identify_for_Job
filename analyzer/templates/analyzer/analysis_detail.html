@@ -1,0 +1,219 @@
+{% extends 'analyzer/base.html' %}
+{% load static %}
+
+{% block title %}Analysis Report - {{ analysis.filename }}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 3rem 1.5rem 5rem;">
+    <!-- Top Action Header -->
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:2rem;">
+        <div>
+            <span style="font-size:0.85rem; color:var(--primary-color); font-weight:600; text-transform:uppercase; letter-spacing:1px;">
+                <i class="fa-solid fa-file-circle-check"></i> Analysis Report
+            </span>
+            <h1 style="font-size:2.2rem; margin-top:0.2rem;">{{ analysis.filename }}</h1>
+            <p style="color:var(--text-muted); font-size:0.95rem;">
+                Target Role: <strong style="color:#ffffff;">{{ analysis.target_job_title }}</strong> &bull; Analyzed on {{ analysis.created_at|date:"M d, Y H:i" }}
+            </p>
+        </div>
+        <div style="display:flex; gap:0.75rem;">
+            <a href="{% url 'job_match' pk=analysis.pk %}" class="btn btn-outline">
+                <i class="fa-solid fa-sliders"></i> Re-Match Job Description
+            </a>
+            <a href="{% url 'report_pdf' pk=analysis.pk %}" target="_blank" class="btn btn-primary">
+                <i class="fa-solid fa-print"></i> Download Report
+            </a>
+        </div>
+    </div>
+
+    <!-- Top Score Overview Grid -->
+    <div style="display:grid; grid-template-columns: 300px 1fr; gap:2rem; margin-bottom:2.5rem;">
+        <!-- Circular Gauge Card -->
+        <div class="glass-card" style="text-align:center; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+            <div class="gauge-container">
+                <svg class="gauge-svg" viewBox="0 0 160 160">
+                    <circle class="gauge-bg" cx="80" cy="80" r="70"></circle>
+                    <circle class="gauge-fill" id="gauge_fill" cx="80" cy="80" r="70"></circle>
+                </svg>
+                <div class="gauge-text">
+                    <span class="gauge-score" id="gauge_score_val" data-score="{{ analysis.overall_score }}">{{ analysis.overall_score }}</span>
+                    <span class="gauge-label">ATS SCORE</span>
+                </div>
+            </div>
+            <div style="margin-top:0.5rem;">
+                <span class="skill-badge" style="background:rgba(255,255,255,0.08); color:{{ analysis.score_badge_color }}; font-size:0.9rem;">
+                    {% if analysis.overall_score >= 80 %}
+                    <i class="fa-solid fa-circle-check"></i> Excellent ATS Match
+                    {% elif analysis.overall_score >= 60 %}
+                    <i class="fa-solid fa-circle-exclamation"></i> Moderate ATS Match
+                    {% else %}
+                    <i class="fa-solid fa-triangle-exclamation"></i> Needs Improvement
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        <!-- Breakdown Progress Bars Card -->
+        <div class="glass-card" style="display:flex; flex-direction:column; justify-content:center;">
+            <h3 style="font-size:1.4rem; margin-bottom:1.5rem;"><i class="fa-solid fa-chart-simple" style="color:var(--primary-color);"></i> Score Breakdown</h3>
+
+            <div style="display:flex; flex-direction:column; gap:1.25rem;">
+                <!-- Skill Match -->
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.9rem; font-weight:600; margin-bottom:0.4rem;">
+                        <span><i class="fa-solid fa-brain" style="color:var(--primary-color);"></i> Skill Keyword Match</span>
+                        <span>{{ analysis.skill_match_score }}%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" data-width="{{ analysis.skill_match_score }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Action Verbs & Impact -->
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.9rem; font-weight:600; margin-bottom:0.4rem;">
+                        <span><i class="fa-solid fa-bolt" style="color:var(--secondary-color);"></i> Action Verbs & Metrics</span>
+                        <span>{{ analysis.impact_score }}%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" data-width="{{ analysis.impact_score }}%" style="background:linear-gradient(90deg, var(--secondary-color), #c084fc);"></div>
+                    </div>
+                </div>
+
+                <!-- Formatting & Structure -->
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.9rem; font-weight:600; margin-bottom:0.4rem;">
+                        <span><i class="fa-solid fa-list-check" style="color:var(--accent-success);"></i> Section Structure & Length</span>
+                        <span>{{ analysis.formatting_score }}%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" data-width="{{ analysis.formatting_score }}%" style="background:linear-gradient(90deg, var(--accent-success), #34d399);"></div>
+                    </div>
+                </div>
+
+                <!-- Contact & Metadata -->
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.9rem; font-weight:600; margin-bottom:0.4rem;">
+                        <span><i class="fa-solid fa-address-card" style="color:var(--accent-warning);"></i> Contact Details Completeness</span>
+                        <span>{{ analysis.contact_score }}%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" data-width="{{ analysis.contact_score }}%" style="background:linear-gradient(90deg, var(--accent-warning), #fbbf24);"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div style="display:flex; gap:1rem; border-bottom:1px solid var(--border-color); margin-bottom:2rem;">
+        <button class="btn btn-outline tab-btn active" data-tab="tab_skills" style="border-radius:var(--radius-sm) var(--radius-sm) 0 0; border-bottom:none;">
+            <i class="fa-solid fa-tags"></i> Skill Gap Analysis
+        </button>
+        <button class="btn btn-outline tab-btn" data-tab="tab_suggestions" style="border-radius:var(--radius-sm) var(--radius-sm) 0 0; border-bottom:none;">
+            <i class="fa-solid fa-lightbulb"></i> AI Improvement Recommendations
+        </button>
+        <button class="btn btn-outline tab-btn" data-tab="tab_contact" style="border-radius:var(--radius-sm) var(--radius-sm) 0 0; border-bottom:none;">
+            <i class="fa-solid fa-info-circle"></i> Contact & Details
+        </button>
+    </div>
+
+    <!-- Tab 1: Skills -->
+    <div id="tab_skills" class="tab-pane">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:2rem;">
+            <!-- Matched Skills -->
+            <div class="glass-card">
+                <h3 style="font-size:1.3rem; margin-bottom:1rem; color:var(--accent-success);">
+                    <i class="fa-solid fa-circle-check"></i> Matched Skills ({{ analysis.matched_skills|length }})
+                </h3>
+                <div class="skills-wrapper">
+                    {% for skill in analysis.matched_skills %}
+                    <span class="skill-badge skill-match"><i class="fa-solid fa-check"></i> {{ skill }}</span>
+                    {% empty %}
+                    <p style="color:var(--text-muted);">No direct matched skills found for this role.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Missing Skills -->
+            <div class="glass-card">
+                <h3 style="font-size:1.3rem; margin-bottom:1rem; color:var(--accent-danger);">
+                    <i class="fa-solid fa-circle-xmark"></i> Missing Key Skills ({{ analysis.missing_skills|length }})
+                </h3>
+                <div class="skills-wrapper">
+                    {% for skill in analysis.missing_skills %}
+                    <span class="skill-badge skill-missing"><i class="fa-solid fa-xmark"></i> {{ skill }}</span>
+                    {% empty %}
+                    <p style="color:var(--text-muted);">Great job! No major skill gaps detected.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- All Detected Skills -->
+        <div class="glass-card" style="margin-top:2rem;">
+            <h3 style="font-size:1.3rem; margin-bottom:1rem;"><i class="fa-solid fa-microchip"></i> All Extracted Resume Skills</h3>
+            <div class="skills-wrapper">
+                {% for skill in analysis.detected_skills %}
+                <span class="skill-badge skill-neutral">{{ skill }}</span>
+                {% empty %}
+                <p style="color:var(--text-muted);">No technical skills detected in text.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 2: AI Suggestions -->
+    <div id="tab_suggestions" class="tab-pane" style="display:none;">
+        <div class="glass-card">
+            <h3 style="font-size:1.4rem; margin-bottom:1.5rem;"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--secondary-color);"></i> AI Optimization Recommendations</h3>
+            <ul class="suggestions-list">
+                {% for sugg in analysis.suggestions %}
+                <li class="suggestion-item">
+                    <i class="fa-solid fa-arrow-right-long" style="color:var(--secondary-color); margin-top:0.2rem;"></i>
+                    <span>{{ sugg }}</span>
+                </li>
+                {% empty %}
+                <li class="suggestion-item">Your resume looks excellent! Keep it updated with your latest achievements.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Tab 3: Contact Details -->
+    <div id="tab_contact" class="tab-pane" style="display:none;">
+        <div class="glass-card">
+            <h3 style="font-size:1.4rem; margin-bottom:1.5rem;"><i class="fa-solid fa-address-card" style="color:var(--primary-color);"></i> Extracted Contact Metadata</h3>
+            
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1.5rem;">
+                <div>
+                    <span style="font-size:0.85rem; color:var(--text-muted); text-transform:uppercase;">Email Address</span>
+                    <h4 style="font-size:1.1rem; margin-top:0.3rem;">
+                        {% if analysis.extracted_email %}
+                        <i class="fa-solid fa-envelope" style="color:var(--accent-success);"></i> {{ analysis.extracted_email }}
+                        {% else %}
+                        <span style="color:var(--accent-danger);"><i class="fa-solid fa-circle-exclamation"></i> Not Found</span>
+                        {% endif %}
+                    </h4>
+                </div>
+
+                <div>
+                    <span style="font-size:0.85rem; color:var(--text-muted); text-transform:uppercase;">Phone Number</span>
+                    <h4 style="font-size:1.1rem; margin-top:0.3rem;">
+                        {% if analysis.extracted_phone %}
+                        <i class="fa-solid fa-phone" style="color:var(--accent-success);"></i> {{ analysis.extracted_phone }}
+                        {% else %}
+                        <span style="color:var(--accent-danger);"><i class="fa-solid fa-circle-exclamation"></i> Not Found</span>
+                        {% endif %}
+                    </h4>
+                </div>
+
+                <div>
+                    <span style="font-size:0.85rem; color:var(--text-muted); text-transform:uppercase;">Web & Portfolio Links</span>
+                    <h4 style="font-size:1.1rem; margin-top:0.3rem;">{{ analysis.extracted_links }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

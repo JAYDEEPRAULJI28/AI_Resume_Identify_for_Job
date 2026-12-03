@@ -1,0 +1,120 @@
+{% extends 'analyzer/base.html' %}
+{% load static %}
+
+{% block content %}
+<!-- Hero Section -->
+<section style="padding: 4rem 0 3rem; text-align: center; position: relative;">
+    <div class="container" style="max-width: 900px;">
+        <span style="display:inline-flex; align-items:center; gap:0.5rem; background:rgba(99,102,241,0.15); color:var(--primary-color); border:1px solid rgba(99,102,241,0.3); padding:0.4rem 1.2rem; border-radius:var(--radius-full); font-size:0.85rem; font-weight:600; margin-bottom:1.5rem;">
+            <i class="fa-solid fa-sparkles"></i> Powered by AI & Advanced ATS Analytics
+        </span>
+        <h1 style="font-size: 3.5rem; margin-bottom: 1.25rem; letter-spacing: -1px;">
+            Optimize Your Resume For <span style="background:linear-gradient(135deg, var(--primary-color), var(--secondary-color)); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">ATS & Recruiters</span>
+        </h1>
+        <p style="font-size: 1.15rem; color: var(--text-muted); margin-bottom: 2.5rem;">
+            Upload your resume to get instant ATS scores, detect missing keywords, match against target job descriptions, and unlock AI-powered recommendations.
+        </p>
+
+        <!-- Interactive Upload Card -->
+        <div class="glass-card" style="text-align: left; position: relative; border-color: rgba(99,102,241,0.3);">
+            <form action="{% url 'home' %}" method="POST" enctype="multipart/form-data" id="resume_upload_form">
+                {% csrf_token %}
+                
+                <!-- Dropzone Area -->
+                <div class="dropzone" id="dropzone">
+                    <div class="dropzone-icon">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <h3 style="font-size: 1.4rem; margin-bottom: 0.4rem;">Drag & Drop your Resume here</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
+                        Supports <strong>PDF, DOCX, or TXT</strong> files (Max 10MB)
+                    </p>
+                    <button type="button" class="btn btn-outline btn-sm">
+                        <i class="fa-solid fa-folder-open"></i> Browse File
+                    </button>
+                    {{ upload_form.file }}
+                </div>
+
+                <div id="file_name_display" style="display:none; align-items:center; gap:0.5rem; background:rgba(16,185,129,0.15); color:var(--accent-success); border:1px solid rgba(16,185,129,0.3); padding:0.5rem 1rem; border-radius:var(--radius-sm); margin-top:1rem; font-weight:600;">
+                    <i class="fa-solid fa-file-lines"></i> <span id="selected_file_text">No file selected</span>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-top:1.5rem;">
+                    <div class="form-group">
+                        <label class="form-label">Target Job Title</label>
+                        {{ upload_form.target_job_title }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Role Benchmark (Optional)</label>
+                        {{ upload_form.job_benchmark }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Target Job Description (Optional for Direct Match)</label>
+                    {{ upload_form.target_job_description }}
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top:0.5rem;">
+                    <i class="fa-solid fa-microchip"></i> Analyze Resume with AI
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- Scan Loader Modal -->
+<div id="scan_progress_modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.9); z-index:2000; align-items:center; justify-content:center; backdrop-filter:blur(10px);">
+    <div style="text-align:center; max-width:400px; padding:2rem;">
+        <div style="width:80px; height:80px; background:linear-gradient(135deg, var(--primary-color), var(--secondary-color)); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 1.5rem; font-size:2rem;" class="spinner">
+            <i class="fa-solid fa-wand-magic-sparkles" style="color:#ffffff;"></i>
+        </div>
+        <h2 style="font-size:1.8rem; margin-bottom:0.5rem;">Scanning Resume...</h2>
+        <p style="color:var(--text-muted); font-size:0.95rem;">Extracting text, analyzing ATS formatting, identifying missing skills, and generating recommendations.</p>
+    </div>
+</div>
+
+<!-- Features Section -->
+<section style="padding: 4rem 0;">
+    <div class="container">
+        <div style="text-align:center; max-width:600px; margin:0 auto 3rem;">
+            <h2 style="font-size:2.2rem; margin-bottom:0.5rem;">Comprehensive Resume Intelligence</h2>
+            <p style="color:var(--text-muted);">Everything you need to bypass ATS filters and land more interviews.</p>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1.5rem;">
+            <div class="glass-card">
+                <div style="width:50px; height:50px; background:rgba(99,102,241,0.15); color:var(--primary-color); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem;">
+                    <i class="fa-solid fa-gauge-high"></i>
+                </div>
+                <h3 style="font-size:1.3rem; margin-bottom:0.5rem;">ATS Score Gauge</h3>
+                <p style="color:var(--text-muted); font-size:0.9rem;">Instant 0-100 ATS compatibility score based on formatting, contact details, skill density, and action verbs.</p>
+            </div>
+
+            <div class="glass-card">
+                <div style="width:50px; height:50px; background:rgba(139,92,246,0.15); color:var(--secondary-color); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem;">
+                    <i class="fa-solid fa-list-check"></i>
+                </div>
+                <h3 style="font-size:1.3rem; margin-bottom:0.5rem;">Skill Gap Finder</h3>
+                <p style="color:var(--text-muted); font-size:0.9rem;">Identifies matched present skills vs. missing high-demand keywords required by target job listings.</p>
+            </div>
+
+            <div class="glass-card">
+                <div style="width:50px; height:50px; background:rgba(16,185,129,0.15); color:var(--accent-success); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem;">
+                    <i class="fa-solid fa-lightbulb"></i>
+                </div>
+                <h3 style="font-size:1.3rem; margin-bottom:0.5rem;">AI Suggestions</h3>
+                <p style="color:var(--text-muted); font-size:0.9rem;">Tailored recommendations to rewrite bullet points, quantify achievements, and fix layout errors.</p>
+            </div>
+
+            <div class="glass-card">
+                <div style="width:50px; height:50px; background:rgba(245,158,11,0.15); color:var(--accent-warning); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem;">
+                    <i class="fa-solid fa-file-pdf"></i>
+                </div>
+                <h3 style="font-size:1.3rem; margin-bottom:0.5rem;">Downloadable Reports</h3>
+                <p style="color:var(--text-muted); font-size:0.9rem;">Generate clean, printable PDF reports of your resume analysis for offline review.</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
